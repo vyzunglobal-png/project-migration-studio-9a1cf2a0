@@ -326,10 +326,13 @@ export function SettingsSheet({ open, onClose, onOpenPrime, onOpenCreator }: Pro
   const setPush = (patch: Partial<VyzunSettings["push"]>) =>
     update((prev) => ({ settings: { ...prev.settings, push: { ...prev.settings.push, ...patch } } }));
 
+  const saveQueue = useRef<Promise<unknown>>(Promise.resolve());
   /** Local-first; mirrored to the account when signed in. */
   const syncPrefs = (data: Record<string, unknown>) => {
     if (!isAuthenticated) { toast.success("Saved on this device.", { id: "settings-saved" }); return; }
-    void Promise.resolve(savePreferences({ data } as never))
+    // Saves run one after another, so quick taps always end on the last choice.
+    saveQueue.current = saveQueue.current
+      .then(() => savePreferences({ data } as never))
       .then(result => { if (result.ok) toast.success("Saved.", { id: "settings-saved" }); else toast.error("That setting couldn't be saved to your account. Try again.", { id: "settings-saved" }); })
       .catch(() => toast.error("That setting couldn't be saved to your account. Try again.", { id: "settings-saved" }));
   };

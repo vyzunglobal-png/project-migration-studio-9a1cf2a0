@@ -746,6 +746,7 @@ export type Database = {
           archived: boolean
           chat_id: string
           cleared_at: string | null
+          deleted_at: string | null
           muted: boolean
           pinned_at: string | null
           updated_at: string
@@ -756,6 +757,7 @@ export type Database = {
           archived?: boolean
           chat_id: string
           cleared_at?: string | null
+          deleted_at?: string | null
           muted?: boolean
           pinned_at?: string | null
           updated_at?: string
@@ -765,6 +767,7 @@ export type Database = {
           archived?: boolean
           chat_id?: string
           cleared_at?: string | null
+          deleted_at?: string | null
           muted?: boolean
           pinned_at?: string | null
           updated_at?: string

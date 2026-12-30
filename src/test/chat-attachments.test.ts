@@ -12,3 +12,20 @@ describe("chat attachments", () => {
     expect(parseAttachment({ type: "aura", score: 500, colors: ["url(x)"] })).toMatchObject({ score: 100, colors: ["#8b5cf6", "#8b5cf6"] });
   });
 });
+
+describe("chat media attachments", () => {
+  const path = "11111111-1111-4111-8111-111111111111/22222222-2222-4222-8222-222222222222/33333333-3333-4333-8333-333333333333.jpg";
+  it("accepts a photo stored in private chat storage", async () => {
+    const { parseAttachment, chatMessageText } = await import("@/lib/chat-attachments");
+    const media = parseAttachment({ type: "media", kind: "image", bucket: "chat-media", path, name: "sunset.jpg" });
+    expect(media).toEqual({ type: "media", kind: "image", path, name: "sunset.jpg" });
+    expect(chatMessageText({ body: null, attachment: { type: "media", kind: "audio", bucket: "chat-media", path } })).toBe("Voice note");
+  });
+  it("rejects files from another bucket, raw links and unknown kinds", async () => {
+    const { parseAttachment } = await import("@/lib/chat-attachments");
+    expect(parseAttachment({ type: "media", kind: "image", bucket: "avatars", path })).toBeNull();
+    expect(parseAttachment({ type: "media", kind: "image", bucket: "chat-media", path: "https://evil.example/x.jpg" })).toBeNull();
+    expect(parseAttachment({ type: "media", kind: "image", bucket: "chat-media", path: "../" + path })).toBeNull();
+    expect(parseAttachment({ type: "media", kind: "file", bucket: "chat-media", path })).toBeNull();
+  });
+});

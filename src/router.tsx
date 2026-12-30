@@ -12,6 +12,9 @@ export const getRouter = () => {
     routeTree,
     context: { queryClient },
     scrollRestoration: true,
+    // Hovering or touching a link loads its screen ahead of the tap.
+    defaultPreload: "intent",
+    defaultPreloadDelay: 30,
     // Lets Query own freshness; set caching defaults on the QueryClient, not the router.
     defaultPreloadStaleTime: 0,
   });

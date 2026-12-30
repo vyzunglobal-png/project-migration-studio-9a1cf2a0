@@ -1,3 +1,15 @@
+# Final production polish (30 Dec 2026, after the move)
+- [x] Cleanup: nothing uncommitted; no @polish_tester profile or "Polish check" posts existed.
+- [x] Privacy toggles and Creator payout row checked as a signed-in test user; quick taps now always save the last choice.
+- [x] Profile Vibe With / Vibing toggles; active Vibing is a bright white pill.
+- [x] Chat thread: full-height column, right/left bubbles that wrap, growing message box, keyboard stays open on Send.
+- [x] Chat controls: + tray with working photo, video and voice-note sending, ... menu, two delete options, Chat Info with shared media grid.
+- [x] Campus Map: 3 filters, Boost inside the map, 2 pills, sharp worldwide vector map.
+- [x] Speed: screens preload on hover/touch, tabs warm their data, composer and tab bar skip needless re-renders.
+- [ ] Reels Vibe With / Vibing at runtime: not checked, there is no Reel from another person yet.
+- [ ] Audio and video calls: the menu opens a call dialog, but real calling is not built.
+- [ ] Carto Voyager map look: needs the owner's own CARTO key; OpenFreeMap is used instead.
+
 # Move to this project (30 Dec 2026)
 - [x] App code, 58-table database, access rules, private media buckets and AI features moved; build OK, 142 tests pass.
 - [x] Sign-in rebuilt in the app: email + password (with email confirmation), Google, forgot password, change password, log out everywhere.

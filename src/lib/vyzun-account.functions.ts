@@ -190,6 +190,22 @@ export const deleteMyAccount = createServerFn({ method: "POST" })
       }
     }
 
+    // Chat files sit one folder deeper: <user>/<chat>/<file>.
+    const chatMedia = supabaseAdmin.storage.from("chat-media");
+    const { data: chatFolders, error: foldersError } = await chatMedia.list(userId, { limit: 1000 });
+    if (foldersError) return { ok: false as const };
+    for (const folder of chatFolders ?? []) {
+      if (folder.id) continue;
+      for (let page = 0; page < 50; page++) {
+        const { data: files, error } = await chatMedia.list(`${userId}/${folder.name}`, { limit: 100 });
+        if (error) return { ok: false as const };
+        const paths = (files ?? []).filter((file) => file.name && file.id).map((file) => `${userId}/${folder.name}/${file.name}`);
+        if (!paths.length) break;
+        const { error: removeError } = await chatMedia.remove(paths);
+        if (removeError || page === 49) return { ok: false as const };
+      }
+    }
+
     const { error } = await supabaseAdmin.from("profiles").delete().eq("id", userId);
     if (error) {
       console.error("deleteMyAccount failed", error.message);

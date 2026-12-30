@@ -1,4 +1,4 @@
-import { Bell, Crown, Film, Gift, Ghost, LocateFixed, Megaphone, MapPin, Navigation, Radio, Search, Sparkles, Store, Swords, LocateFixed as Recenter, Unlock, X, Zap } from "lucide-react";
+import { Bell, Crown, Film, Gift, LocateFixed, Megaphone, MapPin, Navigation, Radio, Search, Sparkles, Store, Swords, LocateFixed as Recenter, Unlock, X, Zap } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -419,11 +419,6 @@ export function CampusRadar({ onPay }: { onPay: (a: PaidAction) => void }) {
             </button>
           ))}
         </div>
-        {/* Boost looks like the other pills and only glows while its sheet is open. */}
-        <button type="button" aria-haspopup="dialog" aria-pressed={boost} onClick={() => setBoost(true)}
-          className={cn("glass-surface flex h-9 items-center gap-1 rounded-full px-3.5 text-xs font-semibold text-muted-foreground", boost && "bg-gradient-vyzun text-primary-foreground shadow-[var(--glow-cyan)]")}>
-          <Zap className="h-3.5 w-3.5" />Boost
-        </button>
       </div>
       {filterNote && <p role="status" className="px-1 text-xs text-muted-foreground">{filterNote}</p>}
 
@@ -432,7 +427,12 @@ export function CampusRadar({ onPay }: { onPay: (a: PaidAction) => void }) {
           <VibeMap ref={map} pins={visible} spots={spots.data ?? []} perks={publicPerks.data ?? noPerks} spotlights={lit.data ?? noSpotlights} myId={myId} placing={placing !== null} onPick={pickSpot} onSelect={selectPin} onSpot={item => setCafeId(item.id)} onSeen={trackSeen} />
         </ErrorBoundary>
 
-        {/* Pinch, scroll and drag move the map; the only control is one recenter button. */}
+        {/* Boost sits on the map, level with Recenter; plain until its sheet is open. */}
+        {!placing && <button type="button" aria-haspopup="dialog" aria-pressed={boost} onClick={() => setBoost(true)}
+          className={cn("absolute left-3 top-3 z-10 flex h-9 items-center gap-1 rounded-full border border-input bg-background px-3 text-xs font-semibold text-foreground active:scale-95", boost && "border-transparent bg-gradient-vyzun text-primary-foreground shadow-[var(--glow-cyan)]")}>
+          <Zap className="h-3.5 w-3.5" />Boost
+        </button>}
+        {/* Pinch, scroll and drag move the map; Recenter returns to the starting view. */}
         <Button variant="outline" size="icon" aria-label="Recenter map" title="Recenter map" onClick={() => map.current?.reset()} className={cn(round, "absolute right-3 top-3 z-10")}><Recenter className="h-4 w-4" /></Button>
 
         {placing && <p role="status" className="absolute inset-x-14 top-3 z-10 rounded-xl bg-background px-3 py-2 text-center text-xs font-semibold">{placing === "spot" ? "Tap the map where your café or spot is" : editing ? "Tap the new spot for your pin" : "Tap any spot to drop your pin"} · <button className="text-cyan underline" onClick={() => { if (placing === "spot") setCafeOpen(true); setPlacing(null); setEditing(null); }}>Cancel</button></p>}
@@ -443,10 +443,9 @@ export function CampusRadar({ onPay }: { onPay: (a: PaidAction) => void }) {
           <MapPin className="h-4 w-4" /> {!mine ? "Pin Yours" : canAddPin ? `Add Pin ${myPins.length + 1}/${plan.perks.pinLimit}` : "Move Pin"} · Free
         </button>
       </div>
-      <div className="flex flex-wrap justify-center gap-1" role="group" aria-label="Vibe actions">
-        <button type="button" onClick={() => startPinning()} className={cn(mapPill, "flex-auto")}><Ghost className="h-3 w-3 shrink-0 text-magenta" />Free Vibe</button>
-        <button type="button" onClick={() => onPay({ title: SURPRISE_PACK.name, price: productPrice(SURPRISE_PACK), description: SURPRISE_PACK.blurb })} className={cn(mapPill, "flex-auto")}><Gift className="h-3 w-3 shrink-0 text-magenta" />Surprise Vibe</button>
-        <button type="button" onClick={() => onPay({ title: VIBE_BOOST.name, price: productPrice(VIBE_BOOST), description: `${VIBE_BOOST.blurb} Delivered only after a verified payment.` })} className={cn(mapPill, "flex-auto")}><Sparkles className="h-3 w-3 shrink-0 text-magenta" />Vibe Boost · {productPrice(VIBE_BOOST)}</button>
+      <div className="grid grid-cols-2 gap-2" role="group" aria-label="Vibe actions">
+        <button type="button" onClick={() => onPay({ title: SURPRISE_PACK.name, price: productPrice(SURPRISE_PACK), description: SURPRISE_PACK.blurb })} className={cn(mapPill, "w-full min-w-0")}><Gift className="h-3 w-3 shrink-0 text-magenta" />Surprise Vibe</button>
+        <button type="button" onClick={() => onPay({ title: VIBE_BOOST.name, price: productPrice(VIBE_BOOST), description: `${VIBE_BOOST.blurb} Delivered only after a verified payment.` })} className={cn(mapPill, "w-full min-w-0")}><Sparkles className="h-3 w-3 shrink-0 text-magenta" />Vibe Boost · {productPrice(VIBE_BOOST)}</button>
       </div>
       <ActionDialog title={spot ? (editing ? "Move your pin" : "Drop your pin") : null} description={`Visible to everyone on the Campus Map for ${plan.perks.pinHours} hours.`} onClose={() => { setSpot(null); setEditing(null); }}>
         <div className="flex flex-wrap gap-2" role="group" aria-label="Pin emoji">

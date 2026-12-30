@@ -1,12 +1,26 @@
 import { Link } from "@tanstack/react-router";
-import { Ban, BellOff, Bell, EyeOff, Flag, Images, Palette, Search, ShieldCheck, Timer, User, X } from "lucide-react";
+import { Ban, BellOff, Bell, EyeOff, Film, Flag, Images, Mic, Palette, Play, Search, ShieldCheck, Sparkles, Timer, User, X } from "lucide-react";
 import type { ReactNode } from "react";
 import { ChatAvatar } from "./ChatAvatar";
+import { useChatMediaUrl } from "./ChatCards";
+import type { MediaAttachment } from "@/lib/chat-attachments";
 import { CHAT_TINTS, VANISH_OPTIONS, type ChatLook } from "@/lib/chat-look";
 import { cn } from "@/lib/utils";
 
 export type ChatPerson = { id: string; username: string; display_name: string | null; avatar_url: string | null };
-export type SharedItem = { id: string; label: string; detail: string; reelId?: string | undefined };
+export type SharedItem = { id: string; label: string; detail: string; reelId?: string | undefined; media?: MediaAttachment | undefined };
+
+const tile = "relative grid aspect-square place-items-center overflow-hidden rounded-xl border border-border bg-muted text-center";
+
+/** One square in the Shared media grid. */
+function MediaTile({ media }: { media: MediaAttachment }) {
+  const link = useChatMediaUrl(media.path);
+  if (media.kind === "audio") return <span className={tile}><Mic className="h-5 w-5 text-cyan" /><span className="absolute inset-x-1 bottom-1 truncate text-[10px] text-muted-foreground">Voice note</span></span>;
+  if (!link.data) return <span className={cn(tile, link.isError ? "" : "vz-shimmer")}>{link.isError && <span className="px-1 text-[10px] text-muted-foreground">Unavailable</span>}</span>;
+  return <a href={link.data} target="_blank" rel="noreferrer" aria-label={`Open ${media.kind === "image" ? "photo" : "video"}`} className={tile}>
+    {media.kind === "image" ? <img src={link.data} alt={media.name || "Photo"} loading="lazy" decoding="async" className="h-full w-full object-cover" /> : <><video src={`${link.data}#t=0.1`} muted playsInline preload="metadata" className="h-full w-full object-cover" /><Play className="absolute h-6 w-6 fill-current" /></>}
+  </a>;
+}
 
 function Row({ icon, label, hint, children, onClick }: { icon: ReactNode; label: string; hint?: string | undefined; children?: ReactNode; onClick?: (() => void) | undefined }) {
   const head = <><span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-border text-cyan">{icon}</span><span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold">{label}</span>{hint && <span className="block text-[11px] leading-snug text-muted-foreground">{hint}</span>}</span></>;
@@ -55,10 +69,12 @@ export function ChatInfoSheet({ person, onClose, muted, onMute, look, onLook, sh
               <button type="button" onClick={onReport} className={cn(chip, "flex items-center justify-center gap-1.5")}><Flag className="h-3.5 w-3.5" />Report</button>
             </div>
           </Row>
-          <Row icon={<Images className="h-4 w-4" />} label="Shared media" hint={shared.length ? `${shared.length} shared in this chat` : "Reels and Aura Cards shared here will show up in this list"}>
-            {shared.length > 0 && <ul className="grid gap-1.5">{shared.map(item => <li key={item.id}>{item.reelId
-              ? <Link to="/reels" search={{ reel: item.reelId }} className="flex items-center justify-between gap-3 rounded-xl border border-border px-3 py-2 text-sm"><span className="min-w-0 truncate font-semibold">{item.label}</span><span className="shrink-0 text-[11px] text-muted-foreground">{item.detail}</span></Link>
-              : <span className="flex items-center justify-between gap-3 rounded-xl border border-border px-3 py-2 text-sm"><span className="min-w-0 truncate font-semibold">{item.label}</span><span className="shrink-0 text-[11px] text-muted-foreground">{item.detail}</span></span>}</li>)}</ul>}
+          <Row icon={<Images className="h-4 w-4" />} label="Shared media" hint={shared.length ? `${shared.length} shared in this chat` : "Photos, videos, voice notes, Reels and Aura Cards shared here show up in this grid"}>
+            {shared.length > 0 && <ul className="grid grid-cols-3 gap-2">{shared.map(item => <li key={item.id}>{item.media
+              ? <MediaTile media={item.media} />
+              : item.reelId
+                ? <Link to="/reels" search={{ reel: item.reelId }} aria-label={`Open ${item.label}`} className={tile}><Film className="h-5 w-5 text-magenta" /><span className="absolute inset-x-1 bottom-1 truncate text-[10px] text-muted-foreground">{item.label}</span></Link>
+                : <span className={tile}><Sparkles className="h-5 w-5 text-gold" /><span className="absolute inset-x-1 bottom-1 truncate text-[10px] text-muted-foreground">{item.detail}</span></span>}</li>)}</ul>}
           </Row>
         </div>
       </div>

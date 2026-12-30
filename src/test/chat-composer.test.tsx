@@ -20,4 +20,15 @@ describe("chat composer", () => {
     expect(onSend).toHaveBeenCalledWith("hey!");
     expect(input).toHaveValue("");
   });
+  it("sends a chosen photo with its caption instead of keeping it on the device", async () => {
+    const onSendMedia = vi.fn().mockResolvedValue(true);
+    const { container } = render(<ChatComposer onBattle={vi.fn()} onLoot={vi.fn()} onSend={vi.fn()} onSendMedia={onSendMedia} />);
+    URL.createObjectURL = vi.fn(() => "blob:preview");
+    URL.revokeObjectURL = vi.fn();
+    const file = new File(["x"], "pic.jpg", { type: "image/jpeg" });
+    fireEvent.change(container.querySelectorAll('input[type="file"]')[0]!, { target: { files: [file] } });
+    fireEvent.change(screen.getByRole("textbox", { name: "Message" }), { target: { value: "look" } });
+    fireEvent.click(screen.getByRole("button", { name: "Send private message" }));
+    expect(onSendMedia).toHaveBeenCalledWith(file, "look", expect.any(Function));
+  });
 });

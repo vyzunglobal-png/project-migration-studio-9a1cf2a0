@@ -730,7 +730,9 @@
 .rv-vibe { color: oklch(0.99 0 0); background: linear-gradient(100deg, var(--rv-blue, var(--vz-cyan)), var(--rv-violet, var(--vz-violet)) 55%, var(--rv-magenta, var(--vz-magenta))); box-shadow: none; transition: transform 120ms ease; }
 .rv-vibe[aria-pressed="true"] { background: oklch(0.98 0 0); color: oklch(0.2 0.02 285); box-shadow: none; }
 .rv-vibe:active { transform: scale(0.96); }
-.vz-vibing { background: color-mix(in oklab, var(--foreground) 9%, transparent); border: 1px solid var(--border); color: var(--foreground); box-shadow: none; }
+/* Active "✓ Vibing": bright white pill with a dark check and label, like a light Message button. */
+.vz-vibing, .vz-vibing:hover, .vz-vibing:focus-visible { background: oklch(0.985 0 0); border: 1px solid oklch(0.88 0.01 285); color: oklch(0.2 0.02 285); box-shadow: 0 1px 2px oklch(0.2 0.02 285 / 0.12), 0 6px 18px -8px oklch(0.99 0 0 / 0.55); }
+.vz-vibing svg { color: oklch(0.2 0.02 285); }
 .rv-text { text-shadow: 0 2px 8px var(--rv-shadow); overflow-wrap: anywhere; }
 .rv-hashtag { color: var(--rv-cyan); }
 .theme-light .rv-hashtag { color: var(--rv-cyan); }
@@ -886,7 +888,7 @@ body:has(.studio-shell) nav[aria-label="Primary"], body:has(.vz-chat-thread) nav
 /* Inside an open chat the page-level "Messages" bar is redundant */
 .vz-messages:has(.vz-chat-thread) .vz-messages-header { display: none; }
 .vz-messages:has(.vz-chat-thread) { padding-bottom: 0; }
-.vz-chat-thread .vz-sticky-head { position: sticky; top: 0; z-index: 20; background: var(--app-background); background-size: 100vw 100dvh; background-attachment: fixed; padding-block: .5rem; }
+.vz-chat-thread .vz-sticky-head { padding-block: .5rem; }
 
 /* ===== 60fps GPU-composited surfaces (zero backdrop-filter blur anywhere) ===== */
 .theme-light .glass-card { background-color: var(--surface-glass); }
@@ -905,8 +907,8 @@ body:has(.studio-shell) nav[aria-label="Primary"], body:has(.vz-chat-thread) nav
 /* Chat: compact aura/unmask capsule, action menu, fixed composer */
 .vz-mini-capsule { background: var(--surface-glass); border: 1px solid var(--surface-edge); box-shadow: var(--surface-glow); }
 .vz-msg-menu { background: var(--popover); border: 1px solid var(--surface-edge); box-shadow: var(--search-glow); animation: vz-tray-in 140ms ease-out; }
-.vz-chat-thread { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
-.vz-chat-thread .vz-composer-dock { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; margin-inline: auto; max-width: 32rem; padding-inline: 1.25rem; }
+/* An open chat is its own full-screen column: header, scrolling messages, composer. */
+.vz-chat-thread { background: var(--app-background); background-size: 100vw 100dvh; }
 .vz-msg-bubble { -webkit-touch-callout: none; user-select: none; }
 .vz-msg-flash { animation: vz-bloom 260ms cubic-bezier(.34,1.56,.64,1); }
 
