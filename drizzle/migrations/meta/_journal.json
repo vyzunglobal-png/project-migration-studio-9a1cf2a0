@@ -29,6 +29,13 @@
       "when": 1798642318252,
       "tag": "0003_chat_media_and_delete_chat",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798643275332,
+      "tag": "0004_comment_threads_search_and_quiet_notifications",
+      "breakpoints": true
     }
   ]
 }

@@ -1534,11 +1534,46 @@ export type Database = {
           },
         ]
       }
+      post_comment_likes: {
+        Row: {
+          comment_id: string
+          created_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          comment_id: string
+          created_at?: string
+          user_id: string
+        }
+        Update: {
+          comment_id?: string
+          created_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "post_comment_likes_comment_id_fkey"
+            columns: ["comment_id"]
+            isOneToOne: false
+            referencedRelation: "post_comments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "post_comment_likes_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       post_comments: {
         Row: {
           body: string
           created_at: string
           id: string
+          parent_id: string | null
           post_id: string
           user_id: string
         }
@@ -1547,6 +1582,7 @@ export type Database = {
           body: string
           created_at?: string
           id?: string
+          parent_id?: string | null
           post_id: string
           user_id: string
         }
@@ -1554,10 +1590,18 @@ export type Database = {
           body?: string
           created_at?: string
           id?: string
+          parent_id?: string | null
           post_id?: string
           user_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "post_comments_parent_id_fkey"
+            columns: ["parent_id"]
+            isOneToOne: false
+            referencedRelation: "post_comments"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "post_comments_post_id_fkey"
             columns: ["post_id"]
@@ -1625,11 +1669,46 @@ export type Database = {
         }
         Relationships: []
       }
+      reel_comment_likes: {
+        Row: {
+          comment_id: string
+          created_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          comment_id: string
+          created_at?: string
+          user_id: string
+        }
+        Update: {
+          comment_id?: string
+          created_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reel_comment_likes_comment_id_fkey"
+            columns: ["comment_id"]
+            isOneToOne: false
+            referencedRelation: "reel_comments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reel_comment_likes_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       reel_comments: {
         Row: {
           body: string
           created_at: string
           id: string
+          parent_id: string | null
           reel_id: string
           user_id: string
         }
@@ -1638,6 +1717,7 @@ export type Database = {
           body: string
           created_at?: string
           id?: string
+          parent_id?: string | null
           reel_id: string
           user_id: string
         }
@@ -1645,10 +1725,18 @@ export type Database = {
           body?: string
           created_at?: string
           id?: string
+          parent_id?: string | null
           reel_id?: string
           user_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "reel_comments_parent_id_fkey"
+            columns: ["parent_id"]
+            isOneToOne: false
+            referencedRelation: "reel_comments"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "reel_comments_reel_id_fkey"
             columns: ["reel_id"]
@@ -2768,6 +2856,14 @@ export type Database = {
         Returns: undefined
       }
       claim_rewarded_ad: { Args: { _view: string }; Returns: undefined }
+      comment_like_counts: {
+        Args: { _ids: string[]; _kind: string }
+        Returns: {
+          comment_id: string
+          likes: number
+          mine: boolean
+        }[]
+      }
       contains_blocked_words: { Args: { _text: string }; Returns: boolean }
       creator_usd_summary: { Args: Record<PropertyKey, never>; Returns: Json }
       ensure_my_profile: {
@@ -2813,6 +2909,25 @@ export type Database = {
           views: number
         }[]
       }
+      notify_mentions: {
+        Args: {
+          _actor: string
+          _body: string
+          _key: string
+          _payload: Json
+          _skip: string[]
+          _text: string
+          _title: string
+        }
+        Returns: undefined
+      }
+      post_comment_counts: {
+        Args: { _post_ids: string[] }
+        Returns: {
+          comments: number
+          post_id: string
+        }[]
+      }
       profile_posts: {
         Args: { _user_id: string }
         Returns: {
@@ -2832,6 +2947,19 @@ export type Database = {
           plan: string
           user_id: string
         }[]
+      }
+      push_notification: {
+        Args: {
+          _actor: string
+          _body: string
+          _category: string
+          _cooldown: string
+          _key: string
+          _payload: Json
+          _title: string
+          _user: string
+        }
+        Returns: undefined
       }
       reel_comment_counts: {
         Args: { _reel_ids: string[] }
@@ -2878,6 +3006,50 @@ export type Database = {
           _place_label: string
         }
         Returns: string
+      }
+      search_reels: {
+        Args: { _q: string; _tag_only?: boolean }
+        Returns: {
+          artist_name: string | null
+          audio_label: string | null
+          audio_preview_url: string | null
+          caption: string
+          category: string
+          cover_art: string | null
+          cover_bucket: string
+          cover_path: string | null
+          created_at: string
+          creator_id: string
+          duration_seconds: number | null
+          hashtags: string[]
+          id: string
+          is_published: boolean
+          is_sponsored: boolean
+          media_bucket: string
+          moderation_state: string
+          song_title: string | null
+          tagged_usernames: string[]
+          thumbnail_url: string | null
+          updated_at: string
+          video_path: string | null
+          video_url: string | null
+          views_count: number
+          visibility: string
+          watch_seconds: number
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "reels"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
+      search_tags: {
+        Args: { _q: string }
+        Returns: {
+          reels: number
+          tag: string
+        }[]
       }
       set_creator_frame: { Args: { _frame: string }; Returns: undefined }
       start_direct_chat: { Args: { _username: string }; Returns: string }
