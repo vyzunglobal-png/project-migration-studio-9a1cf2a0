@@ -1,0 +1,21 @@
+{
+  "source": "code-archive",
+  "artifact": "project-revival-574d6eee-main.zip",
+  "capabilities": [
+    {"capability": "code", "source": "TanStack Start app (Vyzun): routes, components, hooks, tests", "outcome": "migrate", "status": "pending", "next_action": "Copy source into the new web app, build, run tests"},
+    {"capability": "schema", "source": "3 SQL migrations in drizzle/migrations (0000-0002)", "outcome": "migrate", "status": "pending", "next_action": "Apply to the new Lovable Cloud database"},
+    {"capability": "records", "source": "Postgres tables on the previous Lovable Cloud backend; no record export in archive", "outcome": "migrate", "status": "pending", "next_action": "Request per-table CSV/JSON exports from the previous project"},
+    {"capability": "auth_identities", "source": "Lovable Auth hosted sign-in (previous tenant); no user export in archive", "outcome": "migrate", "status": "pending", "next_action": "Set up Lovable Auth on this project; request user export (emails and original user IDs)"},
+    {"capability": "authorization", "source": "RLS policies, user_roles, requireSupabaseAuth middleware", "outcome": "migrate", "status": "pending", "next_action": "Apply policies with the schema; verify signed-out denial and signed-in access"},
+    {"capability": "uploaded_file_bytes", "source": "Private buckets avatars, reel-media, reels, posts; no file bytes in archive", "outcome": "migrate", "status": "pending", "next_action": "Create buckets; request existing media files"},
+    {"capability": "external_providers", "source": "Lovable AI Gateway; OpenStreetMap tiles, Nominatim/Photon search, iTunes search (keyless)", "outcome": "preserve", "status": "pending", "next_action": "Enable AI Gateway; verify one AI call"},
+    {"capability": "public_endpoints", "source": "src/routes/api/public/vyzun-ai.ts, src/routes/api/auth.$.ts", "outcome": "preserve", "status": "pending", "next_action": "Verify signed-out callers are rejected"},
+    {"capability": "callbacks", "source": "/api/auth/* (Lovable Auth)", "outcome": "migrate", "status": "pending", "next_action": "Re-provision for this project"},
+    {"capability": "webhooks", "source": "To confirm from call sites", "outcome": "none", "status": "pending", "next_action": "Confirm none exist"},
+    {"capability": "schedules", "source": "To confirm from call sites", "outcome": "none", "status": "pending", "next_action": "Confirm none exist"},
+    {"capability": "secrets", "source": ".env in archive (previous backend and auth tenant values) excluded", "outcome": "replace", "status": "pending", "next_action": "Use this project's own platform-provided values; copy nothing from the archive's .env"},
+    {"capability": "brand_asset", "source": "src/assets/vyzun-logo.jpg.asset.json points at the previous project's asset; image bytes not in archive", "outcome": "migrate", "status": "pending", "next_action": "Check whether the logo still loads; otherwise request the logo file"},
+    {"capability": "cutover", "source": "New Lovable Cloud backend", "outcome": "migrate", "status": "pending", "next_action": "Publish after data import or skip"},
+    {"capability": "verification", "source": "Build, tests, routes, sign-in, data flow", "outcome": "migrate", "status": "pending", "next_action": "Run after migration"}
+  ]
+}
