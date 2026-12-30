@@ -1,9 +1,10 @@
-# Move to this project (29 Dec 2026)
-- [x] App code, 58-table database, access rules, private media buckets and AI features moved; build OK, 137 tests pass.
-- [x] Sign-in moved to hosted sign-in pages (Google, email code, password); profile is created at first sign-in.
+# Move to this project (30 Dec 2026)
+- [x] App code, 58-table database, access rules, private media buckets and AI features moved; build OK, 142 tests pass.
+- [x] Sign-in rebuilt in the app: email + password (with email confirmation), Google, forgot password, change password, log out everywhere.
 - [ ] Existing records, users and media files: waiting on exports from the previous project.
-- [ ] Phone/SMS code sign-in: not available with the new sign-in; replaced by email code.
-- [ ] Two-account privacy check, media upload, Reels publishing, live face scan and a real Google sign-in: not exercised yet.
+- [ ] Full-size logo: waiting on the image file; the 64px app icon stands in.
+- [ ] Email one-time code, Sign in with Lovable and two-factor setup: not carried over; waiting on the owner's choice.
+- [ ] Real email sign-up, Google sign-in, media upload, Reels publishing, two-account chat, live face scan and account deletion: not exercised yet.
 
 # VYZUN production repair
 - [x] Obsidian-violet ambient background, luminous glass cards and unified brand controls in Dark Neon and Light Glass; checked onboarding, seven main screens, open chat and desktop layouts in both themes without changing functionality or text.

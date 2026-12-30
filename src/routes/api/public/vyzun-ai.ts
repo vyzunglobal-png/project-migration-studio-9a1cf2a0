@@ -15,8 +15,8 @@ async function isMember(request: Request) {
     const header = request.headers.get("authorization") ?? "";
     const token = header.startsWith("Bearer ") ? header.slice(7) : "";
     if (token.split(".").length !== 3) return false;
-    const { supabasePublic } = await import("@/integrations/supabase/client.server");
-    const { data, error } = await supabasePublic.auth.getClaims(token);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data, error } = await supabaseAdmin.auth.getClaims(token);
     return !error && !!data?.claims?.sub;
   } catch {
     return false;
