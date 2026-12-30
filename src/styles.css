@@ -970,7 +970,7 @@ body:has(.vz-modal-backdrop) nav[aria-label="Primary"] { display: none; }
 /* Posts far from the screen skip layout and paint until they scroll near. */
 .vibe-feed-item { content-visibility: auto; contain-intrinsic-size: auto 240px; }
 
-/* Aura Card, Settings and profile sheets keep the obsidian palette in either app theme. */
+/* Aura Card, the photo editor and profile share sheets keep the obsidian palette; Settings and chat sheets follow the app theme. */
 .vz-dark-scope, .aura-scope {
   color-scheme: dark;
 

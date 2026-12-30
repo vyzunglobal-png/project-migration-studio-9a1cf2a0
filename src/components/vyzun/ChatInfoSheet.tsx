@@ -42,7 +42,7 @@ export function ChatInfoSheet({ person, onClose, muted, onMute, look, onLook, sh
   if (!person) return null;
   const name = person.display_name || person.username;
   return (
-    <div role="dialog" aria-modal="true" aria-label="Chat info" className="vz-dark-scope fixed inset-0 z-[60] flex items-end justify-center bg-black/60" onClick={onClose}>
+    <div role="dialog" aria-modal="true" aria-label="Chat info" className="fixed inset-0 z-[60] flex items-end justify-center bg-black/60" onClick={onClose}>
       <div onClick={event => event.stopPropagation()} className="max-h-[88dvh] w-full max-w-lg overflow-y-auto rounded-t-3xl border border-border bg-popover p-4 pb-[calc(env(safe-area-inset-bottom)+1.25rem)]">
         <div className="flex items-center gap-3">
           <ChatAvatar username={person.username} avatarUrl={person.avatar_url} className="h-14 w-14 text-lg" />

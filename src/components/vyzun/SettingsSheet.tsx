@@ -415,7 +415,7 @@ export function SettingsSheet({ open, onClose, onOpenPrime, onOpenCreator }: Pro
   return (
     <>
     {cropping && <AvatarCropper file={cropping} onCancel={() => setCropping(null)} onSave={f => { setCropping(null); void changeAvatar(f); }} />}
-    <div role="dialog" aria-modal="true" aria-label={t("settings.title")} className="vz-dark-scope vz-modal-backdrop vz-settings-modal fixed inset-0 z-50 flex items-end">
+    <div role="dialog" aria-modal="true" aria-label={t("settings.title")} className="vz-modal-backdrop vz-settings-modal fixed inset-0 z-50 flex items-end">
       <div className="glass-card vz-modal-surface max-h-[85dvh] w-full overflow-y-auto overflow-x-hidden rounded-b-none p-4 pb-[calc(env(safe-area-inset-bottom)+1.25rem)]">
         <header className="flex items-center gap-3">
           <button onClick={onClose} aria-label="Back" className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-glass-border tap active:tap-active">
@@ -911,7 +911,7 @@ export function SettingsSheet({ open, onClose, onOpenPrime, onOpenCreator }: Pro
       </div>
 
       {confirmDelete && (
-        <div role="dialog" aria-modal="true" aria-label={t("settings.deleteTitle")} className="vz-dark-scope vz-modal-backdrop fixed inset-0 z-[60] grid place-items-center p-5">
+        <div role="dialog" aria-modal="true" aria-label={t("settings.deleteTitle")} className="vz-modal-backdrop fixed inset-0 z-[60] grid place-items-center p-5">
           <div className="glass-card vz-modal-surface w-full max-w-sm p-5">
             <h3 className="font-display text-base font-semibold">{t("settings.deleteTitle")}</h3>
             <p className="mt-2 text-sm text-muted-foreground">

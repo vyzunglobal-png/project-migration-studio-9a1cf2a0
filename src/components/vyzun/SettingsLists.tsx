@@ -86,7 +86,7 @@ export function SettingsListDialog({ kind, userId, onClose, onLeave }: { kind: S
   }
 
   return (
-    <ActionDialog title={copy?.title ?? null} description={copy?.description} onClose={onClose} className="vz-dark-scope">
+    <ActionDialog title={copy?.title ?? null} description={copy?.description} onClose={onClose}>
       {!userId && <p className="text-sm text-muted-foreground">Sign in to see this list.</p>}
       {list.isLoading && <p role="status" className="text-sm text-muted-foreground">Loading…</p>}
       {list.isError && <Button variant="outline" onClick={() => void list.refetch()}>Couldn't load · Retry</Button>}
