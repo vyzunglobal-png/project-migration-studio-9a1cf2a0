@@ -1,6 +1,6 @@
 import { useEffect, useMemo } from "react";
 import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
-import { applyReadThrough } from "@/lib/notification-read";
+import { applyReadThrough, collapseNotes, isFeedNote } from "@/lib/notification-read";
 import { Bell } from "lucide-react";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { supabase } from "@/integrations/supabase/client";
@@ -39,7 +39,7 @@ export function useNotifications(uid?: string, live = false) {
   const query = useQuery({
     queryKey: notificationsKey(uid), enabled: !!uid, staleTime: 60_000,
     queryFn: async (): Promise<Note[]> => {
-      const { data, error } = await supabase.from("notifications").select("id,title,body,is_read,created_at,category,actor_id,payload").order("created_at", { ascending: false }).limit(30);
+      const { data, error } = await supabase.from("notifications").select("id,title,body,is_read,created_at,category,actor_id,payload").neq("category", "message").order("created_at", { ascending: false }).limit(40);
       if (error) throw error;
       return applyReadThrough(data ?? [], uid ? cache.getQueryData<string>(readThroughKey(uid)) : undefined, !!uid && (cache.getQueryData<number>(activityVisibleKey(uid)) ?? 0) > 0);
     },
@@ -49,6 +49,7 @@ export function useNotifications(uid?: string, live = false) {
     const ch = supabase.channel(`notifications-${uid}-${Math.random().toString(36).slice(2)}`)
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "notifications", filter: `user_id=eq.${uid}` }, payload => {
         const raw = payload.new as Note;
+        if (!isFeedNote(raw)) return;
         const visible = (cache.getQueryData<number>(activityVisibleKey(uid)) ?? 0) > 0;
         const row = applyReadThrough([raw], cache.getQueryData<string>(readThroughKey(uid)), visible)[0];
         if (!row) return;
@@ -59,18 +60,27 @@ export function useNotifications(uid?: string, live = false) {
       })
       .on("postgres_changes", { event: "UPDATE", schema: "public", table: "notifications", filter: `user_id=eq.${uid}` }, payload => {
         const row = payload.new as Note;
-        cache.setQueryData<Note[]>(notificationsKey(uid), prev => applyReadThrough((prev ?? []).map(n => n.id === row.id ? row : n), cache.getQueryData<string>(readThroughKey(uid)), (cache.getQueryData<number>(activityVisibleKey(uid)) ?? 0) > 0));
+        if (!isFeedNote(row)) return;
+        const visible = (cache.getQueryData<number>(activityVisibleKey(uid)) ?? 0) > 0;
+        // A repeated action refreshes its existing entry: it moves back to the top instead of adding a second row.
+        const before = cache.getQueryData<Note[]>(notificationsKey(uid))?.find(n => n.id === row.id);
+        const refreshed = !row.is_read && (!before || Date.parse(row.created_at) > Date.parse(before.created_at));
+        cache.setQueryData<Note[]>(notificationsKey(uid), prev => applyReadThrough([row, ...(prev ?? []).filter(n => n.id !== row.id)].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at)).slice(0, 40), refreshed ? undefined : cache.getQueryData<string>(readThroughKey(uid)), visible));
+        if (refreshed && visible) clearNotifications(cache, uid);
       })
       .subscribe();
     return () => { void supabase.removeChannel(ch); };
   }, [uid, live, cache]);
   // Activity from people I muted stays out of my notifications.
   const muted = useMyRestrictions(uid).data?.mute;
-  const data = useMemo(() => (muted?.size ? query.data?.filter(note => !(note.actor_id && muted.has(note.actor_id))) : query.data), [query.data, muted]);
+  const data = useMemo(() => {
+    if (!query.data) return query.data;
+    return collapseNotes(muted?.size ? query.data.filter(note => !(note.actor_id && muted.has(note.actor_id))) : query.data);
+  }, [query.data, muted]);
   return { ...query, data };
 }
 
-/** One app-wide live subscription: new Vibers, messages, Reel likes/comments and Secret drops arrive instantly. */
+/** One app-wide live subscription: new Vibers, comments, mentions, map tags, Reel likes and Secret drops arrive instantly. */
 export function LiveNotifications({ uid }: { uid?: string | undefined }) {
   useNotifications(uid, true);
   return null;

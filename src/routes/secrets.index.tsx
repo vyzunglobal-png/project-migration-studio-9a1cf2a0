@@ -1,7 +1,9 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { Fragment, useEffect, useRef, useState, lazy, Suspense } from "react";
 import { SponsoredVibe, SPONSOR_EVERY, useSponsoredVibes } from "@/components/vyzun/SponsoredVibe";
-import { ArrowLeft, ImagePlus, MessageCircle, X } from "lucide-react";
+import { ArrowLeft, ImagePlus, MessageCircle, MessageSquare, X } from "lucide-react";
+import { PostComments } from "@/components/vyzun/PostComments";
+import { ProfileLink } from "@/components/vyzun/ProfileLink";
 import { REACTIONS, useVyzun, type ReactionKey } from "@/lib/vyzun-store";
 import { cn } from "@/lib/utils";
 import { SecretCard } from "@/components/vyzun/SecretCard";
@@ -17,8 +19,8 @@ import { useQuery, useQueryClient, type InfiniteData } from "@tanstack/react-que
 import { useServerFn } from "@tanstack/react-start";
 import { moderateMessage } from "@/lib/message-safety.functions";
 import { BLOCKED_WORDS_MESSAGE, containsBlockedWords, safetyErrorMessage } from "@/lib/safety";
-import { sanitizeText, validateImageFile, validateVideoFile, validateUploadPath } from "@/lib/sanitize";
-import { isHttpMediaUrl, REEL_MEDIA_BUCKET, POST_MEDIA_BUCKET, resolvePermanentMediaUrl } from "@/lib/reel-feed";
+import { sanitizeText, validateImageFile, validateUploadPath } from "@/lib/sanitize";
+import { isHttpMediaUrl, POST_MEDIA_BUCKET, resolvePermanentMediaUrl } from "@/lib/reel-feed";
 import { invalidateLocalCache } from "@/lib/local-cache";
 import { Button } from "@/components/ui/button";
 import { fetchVibePost, sharedVibePostKey, useVibeFeed, vibeFeedKey, type VibePage } from "@/lib/vibe-feed";
@@ -30,7 +32,7 @@ import { readableVideoDuration } from "@/lib/video-compatibility";
 import { compressImage } from "@/lib/image-compress";
 import { showsOnProfile } from "@/lib/post-crop";
 import { Switch } from "@/components/ui/switch";
-import { canSubmitPost, mediaMarker, publishErrorMessage, type PublishStage } from "@/lib/vibe-publish";
+import { canSubmitPost, feedVideoProblem, mediaMarker, publishErrorMessage, type PublishStage } from "@/lib/vibe-publish";
 
 const PostImageEditor = lazy(() => import("@/components/vyzun/PostImageEditor"));
 const CampusRadar = lazy(() => import("@/components/vyzun/CampusRadar").then(m => ({ default: m.CampusRadar })));
@@ -75,6 +77,10 @@ function SecretsPage() {
   const [activePost, setActivePost] = useState(0);
   const feedRoot = useRef<HTMLDivElement>(null);
   const [uploadProgress, setUploadProgress] = useState(0);
+  /** What the publish is doing right now, shown next to the progress bar. */
+  const [publishStep, setPublishStep] = useState<"checking" | "uploading" | "saving" | null>(null);
+  const [commentsFor, setCommentsFor] = useState<string | null>(null);
+  const navigate = useNavigate();
   // Secrets auto-expire 24h after arrival (enforced by the database); refresh each minute so expired ones drop off.
   const inbox = useQuery({ queryKey: ["secret-inbox", session?.user.id], enabled: !!session, refetchInterval: 60_000, queryFn: async () => {
     const { data, error } = await supabase.from("secret_messages").select("id,body,hint,created_at").eq("recipient_id", session?.user.id ?? "").eq("is_hidden", false).gt("expires_at", new Date().toISOString()).order("created_at", { ascending: false }).limit(50);
@@ -142,10 +148,15 @@ function SecretsPage() {
     setMediaError(null); setCanRetry(false);
     if (!file) return;
     if (file.type.startsWith("video/")) {
-      const problem = validateVideoFile(file);
+      const problem = feedVideoProblem(file);
       if (problem) { setMediaError(problem); return; }
-      try { await readableVideoDuration(file); }
+      setPreparing(true);
+      try {
+        const tooLong = feedVideoProblem(file, await readableVideoDuration(file));
+        if (tooLong) { setMediaError(tooLong); return; }
+      }
       catch (error) { setMediaError(error instanceof Error ? error.message : "That video cannot play."); return; }
+      finally { setPreparing(false); }
       setImage({ blob: file, previewUrl: URL.createObjectURL(file) });
       return;
     }
@@ -177,6 +188,7 @@ function SecretsPage() {
     if (posting) return;
     setPosting(true);
     setUploadProgress(0);
+    setPublishStep(null);
     setMediaError(null); setCanRetry(false);
     const media = image;
     let uploadedPath: string | null = null;
@@ -186,6 +198,7 @@ function SecretsPage() {
     const video = !!media && media.blob.type.startsWith("video/");
     try {
       if (body) {
+        setPublishStep("checking");
         // The AI safety check always runs for text; one automatic retry covers a brief hiccup.
         let safe: { allowed: boolean };
         try { safe = await moderation({ data: { body } }); }
@@ -195,7 +208,9 @@ function SecretsPage() {
       const id = crypto.randomUUID();
       if (media) {
         stage = "upload";
-        uploadedBucket = video ? REEL_MEDIA_BUCKET : POST_MEDIA_BUCKET;
+        setPublishStep("uploading");
+        // Photos and short videos share the private posts bucket, which also accepts anonymous uploads.
+        uploadedBucket = POST_MEDIA_BUCKET;
         const ext = media.blob.type.split("/")[1]?.split(";")[0]?.replace(/[^a-z0-9]/gi, "") || "bin";
         // Anonymous media lives under anon/ with a random name, so its link never carries the uploader's id.
         const folder = anon ? "anon" : session.user.id;
@@ -205,6 +220,7 @@ function SecretsPage() {
         uploadedPath = path;
       }
       stage = "save";
+      setPublishStep("saving");
       // The row is saved first: private media can only be linked once its post exists, and the feed re-signs links on every read.
       const marker = uploadedPath ? mediaMarker(uploadedBucket, uploadedPath) : null;
       const { data: saved, error } = await supabase
@@ -214,7 +230,7 @@ function SecretsPage() {
         .single();
       if (error || !saved) {
         console.error("[vibe-feed] post could not be saved", error);
-        setMediaError(safetyErrorMessage(error) ?? publishErrorMessage("save")); setCanRetry(true);
+        setMediaError(safetyErrorMessage(error) ?? publishErrorMessage("save", error)); setCanRetry(true);
         return;
       }
       postId = saved.id;
@@ -224,7 +240,7 @@ function SecretsPage() {
       setMediaError(publishErrorMessage(stage, error)); setCanRetry(true);
       return;
     }
-    finally { if (!postId && uploadedPath) await supabase.storage.from(uploadedBucket).remove([uploadedPath]).catch(() => undefined); setPosting(false); }
+    finally { if (!postId && uploadedPath) await supabase.storage.from(uploadedBucket).remove([uploadedPath]).catch(() => undefined); setPosting(false); setPublishStep(null); }
     // Show the new post at once: a fresh private link when it can be made, otherwise the copy still on this device.
     let shownMedia: string | null = null;
     if (media && uploadedPath) {
@@ -243,6 +259,7 @@ function SecretsPage() {
       mine: null as ReactionKey | null,
       saved: false,
       own: true,
+      comments: 0,
     };
     invalidateLocalCache("vibe-feed");
     void queryClient.invalidateQueries({ queryKey: ["profile-posts"] });
@@ -364,7 +381,13 @@ function SecretsPage() {
                   </button>
                 </div>
               )}
-              {preparing && <p role="status" className="mt-2 text-xs text-muted-foreground">Preparing photo…</p>}
+              {preparing && <p role="status" className="mt-2 text-xs text-muted-foreground">Checking your file…</p>}
+              {posting && <div className="mt-3 rounded-xl border border-glass-border px-3 py-2.5">
+                <div className="flex items-center justify-between gap-3 text-xs font-medium"><span role="status">{publishStep === "uploading" ? `Uploading ${image?.blob.type.startsWith("video/") ? "video" : "photo"}…` : publishStep === "saving" ? "Saving your post…" : "Running the safety check…"}</span>{publishStep === "uploading" && <span className="tabular-nums text-muted-foreground">{Math.round(uploadProgress * 100)}%</span>}</div>
+                <div role="progressbar" aria-label="Upload progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={publishStep === "saving" ? 100 : Math.round(uploadProgress * 100)} className="mt-2 h-2 overflow-hidden rounded-full bg-muted">
+                  <div className={cn("bg-gradient-brand h-full rounded-full transition-[width] duration-200", publishStep === "checking" && "animate-pulse")} style={{ width: `${publishStep === "saving" ? 100 : publishStep === "uploading" ? Math.max(4, Math.round(uploadProgress * 100)) : 8}%` }} />
+                </div>
+              </div>}
               {mediaError && (
                 <div role="alert" className="mt-2 flex items-center justify-between gap-3 rounded-xl border border-destructive/40 px-3 py-2">
                   <p className="min-w-0 text-xs text-destructive">{mediaError}</p>
@@ -427,7 +450,7 @@ function SecretsPage() {
                 {index > 0 && index % SPONSOR_EVERY === 0 && sponsors.data?.length && !plan.perks.adFree ? <SponsoredVibe vibe={sponsors.data[(index / SPONSOR_EVERY - 1) % sponsors.data.length]!} /> : null}
                 <article data-feed-index={index} className="vibe-feed-item glass-card p-4">
                   <div className="flex min-w-0 items-center justify-between gap-2"><p className="min-w-0 truncate text-xs text-muted-foreground">
-                    {p.anonymous ? "Anonymous" : `@${p.author}`}{p.id === shared?.id && " · Shared post"}
+                    {p.anonymous ? "Anonymous" : <ProfileLink username={p.author} label={`Open @${p.author}'s profile`} className="font-semibold text-foreground hover:underline" before={() => navigate({ to: "/secrets", search: { tab: "feed", ...(isRealPostId(p.id) ? { post: p.id } : {}) }, replace: true })}>@{p.author}</ProfileLink>}{p.id === shared?.id && " · Shared post"}
                   </p><FeedPostMenu post={p} /></div>
                   {p.body && <p className="mt-1.5 text-sm">{p.body}</p>}
                   {p.image && (
@@ -455,6 +478,7 @@ function SecretsPage() {
                         {p.reactions[r.key]}
                       </button>
                     ))}
+                    {isRealPostId(p.id) && <button type="button" onClick={() => setCommentsFor(p.id)} aria-label={`Comments (${p.comments ?? 0})`} className="ml-auto flex items-center gap-1 rounded-full border border-glass-border px-2.5 py-1 text-xs tap active:tap-active"><MessageSquare className="h-3.5 w-3.5 text-cyan" />{p.comments ?? 0}</button>}
                   </div>
                 </article>
               </Fragment>))}
@@ -467,6 +491,8 @@ function SecretsPage() {
       {mediaError && tab === "inbox" && <p role="status" className="mx-auto max-w-lg px-5 pt-3 text-sm text-muted-foreground">{mediaError}</p>}
 
       <PaidActionSheet action={paid} onClose={() => setPaid(null)} />
+      <PostComments postId={commentsFor} onClose={() => setCommentsFor(null)} onSignIn={() => { setCommentsFor(null); update({ onboarded: false }); }}
+        onDelta={(postId, delta) => queryClient.setQueryData<InfiniteData<VibePage>>(vibeFeedKey(session?.user.id), data => data ? { ...data, pages: data.pages.map(page => ({ ...page, items: page.items.map(post => post.id === postId ? { ...post, comments: Math.max(0, (post.comments ?? 0) + delta) } : post) })) } : data)} />
     </div>
   );
 }

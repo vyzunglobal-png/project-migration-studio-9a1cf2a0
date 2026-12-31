@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { Bell, Ghost, Heart, MessageCircle, Sparkles } from "lucide-react";
+import { AtSign, Bell, CornerDownRight, Ghost, Heart, MapPin, MessageCircle, Sparkles } from "lucide-react";
 import { ChatAvatar } from "@/components/vyzun/ChatAvatar";
 import { BackButton } from "@/components/vyzun/BackButton";
 import { useClearNotifications, useNotifications } from "@/components/vyzun/NotificationsSheet";
@@ -65,17 +65,18 @@ function ActivityPage() {
 
 type Actor = { id: string; username: string; avatar_url: string | null };
 type N = NonNullable<ReturnType<typeof useNotifications>["data"]>[number];
-const BADGE = { viber: Sparkles, message: MessageCircle, reel_like: Heart, reel_comment: MessageCircle, secret: Ghost } as const;
+const BADGE = { viber: Sparkles, reel_like: Heart, reel_comment: MessageCircle, post_comment: MessageCircle, comment_reply: CornerDownRight, mention: AtSign, map_pin: MapPin, secret: Ghost } as const;
 
 function NoteRow({ n, actor, when }: { n: N; actor: Actor | undefined; when: string }) {
   const p = (n.payload && typeof n.payload === "object" ? n.payload : {}) as Record<string, unknown>;
   const username = actor?.username ?? (typeof p["username"] === "string" ? p["username"] : undefined);
   const reel = typeof p["reel_id"] === "string" ? p["reel_id"] : undefined;
+  const post = typeof p["post_id"] === "string" ? p["post_id"] : undefined;
   const Badge = BADGE[(n.category ?? "") as keyof typeof BADGE] ?? Bell;
   const body = (
     <>
       <span className="relative shrink-0">
-        <span className="vz-dp-ring block">{username || n.category !== "secret"
+        <span className="vz-dp-ring block">{username || (n.category !== "secret" && n.actor_id)
           ? <ChatAvatar username={username ?? "vyzun"} avatarUrl={actor?.avatar_url ?? null} className="h-11 w-11 border-2 border-background" />
           : <span className="grid h-11 w-11 place-items-center rounded-[30%] border-2 border-background bg-background"><Ghost className="h-5 w-5" /></span>}</span>
         <span className="bg-gradient-brand absolute -bottom-0.5 -right-0.5 grid h-5 w-5 place-items-center rounded-full border-2 border-background text-primary-foreground"><Badge className="h-2.5 w-2.5" /></span>
@@ -85,8 +86,9 @@ function NoteRow({ n, actor, when }: { n: N; actor: Actor | undefined; when: str
     </>
   );
   const cls = "flex items-start gap-3 rounded-2xl p-3 hover:bg-muted active:scale-[0.99]";
-  if ((n.category === "reel_like" || n.category === "reel_comment") && reel) return <Link to="/reels" search={{ reel }} className={cls}>{body}</Link>;
-  if (n.category === "message" && username) return <Link to="/messages" search={{ to: username }} className={cls}>{body}</Link>;
+  if (n.category === "map_pin") return <Link to="/secrets" search={{ tab: "map" }} className={cls}>{body}</Link>;
+  if (reel && n.category !== "viber") return <Link to="/reels" search={{ reel }} className={cls}>{body}</Link>;
+  if (post && n.category !== "viber") return <Link to="/secrets" search={{ tab: "feed", post }} className={cls}>{body}</Link>;
   if (n.category === "secret") return <Link to="/secrets" search={{ tab: "inbox" }} className={cls}>{body}</Link>;
   if (username) return <Link to="/profile" search={{ u: username }} className={cls}>{body}</Link>;
   return <div className={cls}>{body}</div>;

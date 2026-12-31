@@ -4,7 +4,7 @@ import { cursorFilter, FEED_PAGE_SIZE, nextFeedCursor, type FeedCursor } from "@
 import type { ReactionKey, VibePost } from "@/lib/vyzun-store";
 
 /** A feed post plus what the signed-in viewer did with it; `own` also covers their anonymous posts. */
-export type VibeFeedItem = VibePost & { saved: boolean; own: boolean };
+export type VibeFeedItem = VibePost & { saved: boolean; own: boolean; comments?: number };
 export type VibePage = { items: VibeFeedItem[]; nextCursor: FeedCursor | undefined };
 export const vibeFeedKey = (userId?: string) => ["vibe-feed", userId] as const;
 export const sharedVibePostKey = (postId: string, userId?: string) => ["vibe-post", postId, userId] as const;
@@ -18,14 +18,17 @@ async function hydratePosts(rows: PostRow[], userId: string | undefined, keepHid
   const ids = [...new Set(rows.flatMap(row => row.public_author_id ? [row.public_author_id] : []))];
   const postIds = rows.map(row => row.id);
   const none = Promise.resolve({ data: [], error: null });
-  const [{ data: profiles, error: profileError }, totals, mine, saved, hidden, owned] = await Promise.all([
+  const [{ data: profiles, error: profileError }, totals, mine, saved, hidden, owned, commentTotals] = await Promise.all([
     ids.length ? supabase.from("profiles").select("id,username").in("id", ids) : Promise.resolve({ data: [], error: null }),
     postIds.length ? supabase.rpc("feed_reaction_counts", { _post_ids: postIds }) : Promise.resolve({ data: [], error: null }),
     userId && postIds.length ? supabase.from("feed_reactions").select("post_id,reaction").eq("user_id", userId).in("post_id", postIds) : Promise.resolve({ data: [], error: null }),
     userId && postIds.length ? supabase.from("saved_feed_posts").select("post_id").in("post_id", postIds) : none,
     userId && postIds.length ? supabase.from("hidden_feed_posts").select("post_id").in("post_id", postIds) : none,
     userId && postIds.length ? supabase.rpc("my_feed_post_ids", { _post_ids: postIds }) : none,
+    postIds.length ? supabase.rpc("post_comment_counts", { _post_ids: postIds }) : Promise.resolve({ data: [], error: null }),
   ]);
+  // A missing comment total never hides the feed.
+  const commentCounts = new Map((commentTotals.data ?? []).map(row => [row.post_id, Number(row.comments)]));
   if (profileError) throw profileError;
   const failed = totals.error ?? mine.error ?? saved.error ?? hidden.error ?? owned.error;
   if (failed) throw failed;
@@ -53,7 +56,7 @@ async function hydratePosts(rows: PostRow[], userId: string | undefined, keepHid
       id: row.id, author: row.is_anonymous ? "anon" : (row.public_author_id && authors.get(row.public_author_id)) || "creator", anonymous: row.is_anonymous,
       body: row.body, image: row.image_url ? media ?? httpOnly(row.image_url) : null, video: row.video_url ? media ?? httpOnly(row.video_url) : null,
       createdAt: new Date(row.created_at).getTime(), reactions: counts.get(row.id) ?? { vibe: 0, curious: 0, savage: 0, lol: 0 }, mine: myReactions.get(row.id) ?? null,
-      saved: savedIds.has(row.id), own: ownIds.has(row.id),
+      saved: savedIds.has(row.id), own: ownIds.has(row.id), comments: commentCounts.get(row.id) ?? 0,
     } satisfies VibeFeedItem;
   });
 }
